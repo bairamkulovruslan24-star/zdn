@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>100 крючков — мгновенная проверка с пояснениями</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231b3a62'/%3E%3Cpath d='M32 14c-6 0-10 4-10 9v14c0 2-1 3-3 3s-3-1-3-3' stroke='white' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3Cpath d='M32 14c6 0 10 4 10 9v10c0 9-7 15-16 15' stroke='white' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='8' r='3' fill='white'/%3E%3C/svg%3E" />
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+        }
+        body {
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            background: #f4f7fb;
+            padding: 8px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 24px;
+            padding: 12px 12px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
+        }
+        h1 {
+            font-size: 26px;
+            font-weight: 700;
+            color: #0b1a33;
+            margin-bottom: 2px;
+        }
+        .sub {
+            color: #4a5a72;
+            font-size: 15px;
+            margin: 2px 0 12px;
+            border-left: 4px solid #8a9bb5;
+            padding-left: 12px;
+            background: #f0f4fa;
+            border-radius: 0 12px 12px 0;
+            line-height: 1.4;
+        }
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            font-size: 15px;
+            color: #1f3a5f;
+            background: #eaf0f8;
+            padding: 6px 16px;
+            border-radius: 30px;
+            margin-bottom: 12px;
+            font-weight: 600;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+        .question-block {
+            background: #f8faff;
+            border-radius: 12px;
+            padding: 10px 14px;
+            margin-bottom: 8px;
+            border-left: 4px solid #8a9bb5;
+            transition: 0.15s;
+        }
+        .question-block.correct-block {
+            border-left-color: #1e7e34;
+            background: #f0faf0;
+        }
+        .question-block.wrong-block {
+            border-left-color: #b33a3a;
+            background: #fdf0f0;
+        }
+        .question-block.hidden-block {
+            display: none;
+        }
+        .question-text {
+            font-weight: 600;
+            font-size: 18px;
+            color: #0b1a33;
+            margin-bottom: 6px;
+            line-height: 1.4;
+        }
+        .question-text .qnum {
+            color: #4a5a72;
+            font-weight: 400;
+        }
+        .emoji-options {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 5px;
+            width: 100%;
+        }
+        .emoji-btn {
+            font-size: 26px;
+            padding: 0;
+            border: 2px solid #d0ddeb;
+            border-radius: 6px;
+            background: white;
+            cursor: pointer;
+            transition: 0.08s;
+            text-align: center;
+            font-weight: 500;
+            color: #14273e;
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 44px;
+            max-height: 64px;
+            line-height: 1;
+        }
+        .emoji-btn:hover:not(:disabled) {
+            background: #e6eefa;
+            border-color: #7f9bc2;
+            transform: scale(1.02);
+        }
+        .emoji-btn.selected {
+            border-color: #1b3a62;
+            background: #dae5f5;
+            box-shadow: 0 0 0 2px #1b3a62;
+        }
+        .emoji-btn.correct-answer {
+            border-color: #1e7e34;
+            background: #d3f0d3;
+        }
+        .emoji-btn.wrong-answer {
+            border-color: #b33a3a;
+            background: #fde2e2;
+        }
+        .emoji-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+        .emoji-btn.clickable-correct {
+            cursor: pointer;
+            opacity: 1;
+            animation: pulse 1.2s infinite;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(30, 126, 52, 0.4); }
+            70% { box-shadow: 0 0 0 8px rgba(30, 126, 52, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(30, 126, 52, 0); }
+        }
+        .result-badge {
+            display: inline-block;
+            font-size: 15px;
+            font-weight: 700;
+            margin-left: 8px;
+        }
+        .result-badge.correct-badge {
+            color: #1e7e34;
+        }
+        .result-badge.wrong-badge {
+            color: #b33a3a;
+        }
+        .explanation {
+            margin-top: 6px;
+            padding: 8px 12px;
+            background: #f0f4fa;
+            border-radius: 10px;
+            font-size: 14px;
+            color: #1f3a5f;
+            line-height: 1.5;
+            border-left: 3px solid #8a9bb5;
+            display: none;
+        }
+        .explanation.visible {
+            display: block;
+        }
+        .explanation strong {
+            color: #0b1a33;
+        }
+        .submit-area {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            margin: 14px 0 10px;
+            flex-wrap: wrap;
+        }
+        .submit-area button {
+            background: #1b3a62;
+            border: none;
+            color: white;
+            font-weight: 600;
+            font-size: 17px;
+            padding: 10px 28px;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+        .submit-area button:hover:not(:disabled) {
+            background: #0f2a48;
+            transform: scale(0.97);
+        }
+        .submit-area .reset-btn {
+            background: #6b7f9b;
+        }
+        .submit-area .reset-btn:hover:not(:disabled) {
+            background: #4f637f;
+        }
+        .feedback-block {
+            margin: 10px 0 12px;
+            padding: 10px 16px;
+            border-radius: 14px;
+            background: #f8faff;
+            border-left: 4px solid #8a9bb5;
+            font-size: 16px;
+            line-height: 1.5;
+            min-height: 36px;
+            color: #112233;
+        }
+        .footer-stats {
+            text-align: center;
+            font-size: 15px;
+            color: #4a5a72;
+            margin-top: 8px;
+            font-weight: 500;
+        }
+        @media (max-width: 600px) {
+            body { padding: 4px; }
+            .container { padding: 8px 6px; border-radius: 16px; }
+            .question-text { font-size: 16px; }
+            .emoji-btn { font-size: 20px; min-height: 36px; max-height: 48px; }
+            .emoji-options { gap: 4px; }
+            .submit-area button { font-size: 15px; padding: 8px 18px; }
+            .stats { font-size: 13px; padding: 4px 12px; }
+            .feedback-block { font-size: 14px; padding: 8px 12px; }
+            .explanation { font-size: 13px; padding: 6px 10px; }
+        }
+        @media (max-width: 400px) {
+            .emoji-btn { font-size: 16px; min-height: 30px; max-height: 40px; }
+            .question-text { font-size: 14px; }
+            .container { padding: 4px 4px; }
+            .stats { font-size: 11px; padding: 3px 8px; }
+            .feedback-block { font-size: 13px; padding: 6px 10px; }
+            .explanation { font-size: 12px; padding: 5px 8px; }
+            .submit-area button { font-size: 13px; padding: 6px 14px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container" id="app">
+    <h1>🧠 100 крючков — мгновенная проверка</h1>
+    <div class="sub">Кликни на эмодзи — увидишь результат. При ошибке нажми на правильный (подсвечен зелёным), чтобы продолжить.</div>
+
+    <div class="stats">
+        <span>📌 Всего: <span id="totalQuestions">100</span></span>
+        <span>✅ Правильно: <span id="scoreNum">0</span></span>
+        <span>⏳ Отвечено: <span id="answeredNum">0</span></span>
+    </div>
+
+    <div id="questionsContainer"></div>
+
+    <div class="submit-area">
+        <button class="reset-btn" id="resetBtn">🔄 Сначала</button>
+    </div>
+
+    <div class="feedback-block" id="feedbackArea">👋 Кликай на эмодзи — результат и объяснение сразу.</div>
+
+    <div class="footer-stats" id="progressCounter">0 / 100</div>
+</div>
+
+<script>
+    // ---------- ОБЪЯСНЕНИЯ ДЛЯ КАЖДОЙ КАТЕГОРИИ ----------
+    const categoryExplanation = {
+        'Обесценивание': 'Это обесценивание: фраза принижает значимость человека, его мнения или действий.',
+        'Обвинение': 'Это обвинение: собеседник приписывает вам вину за конкретный поступок или ситуацию.',
+        'Обобщения': 'Это обобщение: используются слова «всегда», «никогда», «вечно» — без конкретики.',
+        'Сравнение': 'Это сравнение: вас сравнивают с другими не в вашу пользу, чтобы вызвать чувство неполноценности.',
+        'Эмоции': 'Это атака на эмоции: обесценивают или критикуют ваши чувства, называют их «неправильными».',
+        'Угрозы': 'Это угроза: скрытая или явная попытка запугать последствиями, если вы не подчинитесь.',
+        'Стыд': 'Это пристыживание: вас заставляют чувствовать стыд и вину за своё поведение.',
+        'Яма': 'Это вопрос-ловушка: на него нет правильного ответа — что бы вы ни сказали, вас обесценят.',
+        'Пассивная агрессия': 'Это пассивная агрессия: скрытый укол, внешне звучит нейтрально, но содержит агрессию.',
+        'Газлайтинг': 'Это газлайтинг: вас заставляют сомневаться в реальности, отрицают факты и ваши чувства.'
+    };
+
+    // ---------- ГЕНЕРАТОР 100 КРЮЧКОВ (по 10 на категорию) ----------
+    function generateHooks() {
+        const templates = {
+            'Обесценивание': [
+                'Ты вообще ничего не смыслишь в этом.',
+                'Твоё мнение здесь ничего не решает.',
+                'Ты даже не понимаешь, о чём речь.',
+                'Тебя никто всерьёз не воспринимает.',
+                'Ты просто смешон со своими идеями.',
+                'От тебя нет никакого толку.',
+                'Ты сам-то себя слышишь?',
+                'Это всё, на что ты способен?',
+                'Ты вообще не изменился за эти годы.',
+                'Твои слова не имеют веса.'
+            ],
+            'Обвинение': [
+                'Ты специально всё портишь.',
+                'Это из-за тебя мы не успели.',
+                'Ты провалил это задание.',
+                'Ты несешь какую-то чушь.',
+                'Ты просто ленишься.',
+                'Ты переложил свою работу на меня.',
+                'Ты даже не пытался.',
+                'Ты всё делаешь лишь бы отвязаться.',
+                'Ты обещал — и не сделал.',
+                'Ты просто халтуришь.'
+            ],
+            'Обобщения': [
+                'Ты никогда не слушаешь.',
+                'Ты всегда перебиваешь.',
+                'Ты никогда не доводишь до конца.',
+                'Ты всегда ищешь оправдания.',
+                'Ты никогда не признаёшь ошибок.',
+                'Ты всегда всё усложняешь.',
+                'Ты никогда не предлагаешь ничего нового.',
+                'Ты всегда делаешь по-своему.',
+                'Ты никогда не думаешь о последствиях.',
+                'Ты всегда пытаешься казаться умнее.'
+            ],
+            'Сравнение': [
+                'Все твои коллеги уже давно выросли.',
+                'А вот X делает это гораздо быстрее.',
+                'Раньше с этим справлялись без проблем.',
+                'Другие не жалуются, почему ты?',
+                'Даже новичок справился бы лучше.',
+                'Ты хуже, чем я о тебе думал.',
+                'Твой предшественник был на голову выше.',
+                'В твоём возрасте уже добиваются большего.',
+                'Ты явно уступаешь другим.',
+                'Посмотри на X — он не ноет, а работает.'
+            ],
+            'Эмоции': [
+                'Ты слишком бурно реагируешь.',
+                'Ты какой-то бездушный.',
+                'Ты слишком ранимый.',
+                'Ты просто истеришь.',
+                'Ты не умеешь сочувствовать.',
+                'Ты закрытый и холодный.',
+                'Ты слишком эмоциональный.',
+                'Ты не умеешь радоваться.',
+                'Ты не способен на глубокие чувства.',
+                'Ты вообще что-то чувствуешь?'
+            ],
+            'Угрозы': [
+                'Ты пожалеешь об этом.',
+                'В следующий раз я буду думать, стоит ли тебя звать.',
+                'Тебе это ещё аукнется.',
+                'Ещё раз — и я принимаю меры.',
+                'На твоём месте я бы не рисковал.',
+                'Тебя это может дорого стоить.',
+                'Я сделаю выводы.',
+                'Ты теряешь моё доверие.',
+                'Мне не нужны такие люди.',
+                'Дальше ты будешь справляться сам.'
+            ],
+            'Стыд': [
+                'Тебе не стыдно?',
+                'Так поступают только невоспитанные люди.',
+                'Ты ведёшь себя неприлично.',
+                'Ты выглядишь нелепо.',
+                'Взрослые люди так себя не ведут.',
+                'Ты позоришь себя.',
+                'Я от тебя такого не ожидал.',
+                'Ты опустился ниже плинтуса.',
+                'Ты не умеешь себя вести.',
+                'Стыдно должно быть.'
+            ],
+            'Яма': [
+                'Ты вообще понимаешь, что происходит?',
+                'Ты серьёзно это сказал?',
+                'Ты сам-то понял, что сказал?',
+                'Тебе не кажется, что ты перегнул?',
+                'Ты смеёшься, что ли?',
+                'Ты реально считаешь это нормальным?',
+                'Ты первый раз слышишь, что ли?',
+                'Ты в своём уме?',
+                'Ты вообще думал, прежде чем сделать?',
+                'Ну и что теперь делать?'
+            ],
+            'Пассивная агрессия': [
+                'Ладно, как скажешь...',
+                'Ты, главное, не переживай...',
+                'Ну, ты же у нас самый умный.',
+                'Я просто молчу, чтобы не спорить.',
+                'Твои слова — твои слова.',
+                'Хорошо, я буду знать.',
+                'Я не буду больше ничего говорить.',
+                'Делай как знаешь.',
+                'Ты всё равно не поймёшь.',
+                'Ну, раз ты так считаешь...'
+            ],
+            'Газлайтинг': [
+                'Тебе только кажется, я такого не говорил.',
+                'Ты сам всё выдумал, никто на тебя не давил.',
+                'Ты всё преувеличиваешь, ничего страшного не было.',
+                'Никто тебя не обижал, ты сам всё выдумал.',
+                'Ты сам себя накручиваешь.',
+                'Этого не было, ты просто неправильно понял.',
+                'Я сказал это в другом контексте.',
+                'Ты сам придумываешь проблемы.',
+                'Ты неправильно всё запомнил.',
+                'Я такого не имел в виду, ты сам придумал.'
+            ]
+        };
+
+        const pool = [];
+        for (const [cat, phrases] of Object.entries(templates)) {
+            for (const phrase of phrases) {
+                pool.push({ hook: phrase, category: cat });
+            }
+        }
+
+        for (let i = pool.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+
+        return pool;
+    }
+
+    // ---------- ИНИЦИАЛИЗАЦИЯ ----------
+    const allHooks = generateHooks();
+    const totalQuestions = allHooks.length;
+
+    const emojiList = ['👻', '🔁', '🏁', '❤️', '⚖️', '🔪', '😳', '🕳️', '🐍', '🌫️'];
+
+    const emojiToCategory = {
+        '👻': 'Обесценивание',
+        '🔁': 'Обобщения',
+        '🏁': 'Сравнение',
+        '❤️': 'Эмоции',
+        '⚖️': 'Обвинение',
+        '🔪': 'Угрозы',
+        '😳': 'Стыд',
+        '🕳️': 'Яма',
+        '🐍': 'Пассивная агрессия',
+        '🌫️': 'Газлайтинг'
+    };
+
+    const questionState = new Array(totalQuestions).fill(null).map(() => ({
+        selectedEmoji: null,
+        checked: false,
+        isCorrect: false,
+        waitingForCorrect: false
+    }));
+
+    let score = 0;
+    let answeredCount = 0;
+
+    const container = document.getElementById('questionsContainer');
+    const feedbackArea = document.getElementById('feedbackArea');
+    const resetBtn = document.getElementById('resetBtn');
+    const scoreNumSpan = document.getElementById('scoreNum');
+    const answeredNumSpan = document.getElementById('answeredNum');
+    const totalQuestionsSpan = document.getElementById('totalQuestions');
+    const progressCounter = document.getElementById('progressCounter');
+
+    function renderAllQuestions() {
+        totalQuestionsSpan.textContent = totalQuestions;
+        let html = '';
+        allHooks.forEach((hook, idx) => {
+            html += `<div class="question-block" id="block-${idx}" data-qidx="${idx}">`;
+            html += `<div class="question-text"><span class="qnum">${idx + 1}.</span> ${hook.hook}</div>`;
+            html += `<div class="emoji-options" id="options-${idx}">`;
+
+            emojiList.forEach(emoji => {
+                html += `<button class="emoji-btn" data-emoji="${emoji}" data-qidx="${idx}">${emoji}</button>`;
+            });
+
+            html += `<span class="result-badge" id="badge-${idx}"></span>`;
+            html += `</div>`;
+            html += `<div class="explanation" id="exp-${idx}"></div>`;
+            html += `</div>`;
+        });
+
+        container.innerHTML = html;
+
+        for (let i = 0; i < questionState.length; i++) {
+            questionState[i].selectedEmoji = null;
+            questionState[i].checked = false;
+            questionState[i].isCorrect = false;
+            questionState[i].waitingForCorrect = false;
+        }
+        score = 0;
+        answeredCount = 0;
+        updateStats();
+
+        feedbackArea.innerHTML = '👋 Кликай на эмодзи — результат и объяснение сразу.';
+        feedbackArea.style.borderLeftColor = '#8a9bb5';
+
+        document.querySelectorAll('.question-block').forEach(block => {
+            block.classList.remove('correct-block', 'wrong-block', 'hidden-block');
+        });
+        document.querySelectorAll('.result-badge').forEach(b => b.textContent = '');
+        document.querySelectorAll('.explanation').forEach(e => {
+            e.classList.remove('visible');
+            e.innerHTML = '';
+        });
+        document.querySelectorAll('.emoji-btn').forEach(b => {
+            b.classList.remove('selected', 'correct-answer', 'wrong-answer', 'clickable-correct');
+            b.disabled = false;
+        });
+
+        document.querySelectorAll('.emoji-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const qIdx = parseInt(this.dataset.qidx);
+                const emoji = this.dataset.emoji;
+                const state = questionState[qIdx];
+
+                if (state.checked && !state.waitingForCorrect) return;
+
+                if (state.waitingForCorrect) {
+                    const selectedCategory = emojiToCategory[emoji];
+                    const hook = allHooks[qIdx];
+                    if (selectedCategory === hook.category) {
+                        const block = document.getElementById(`block-${qIdx}`);
+                        block.classList.add('hidden-block');
+                        state.waitingForCorrect = false;
+                        state.checked = true;
+                        document.querySelectorAll(`#options-${qIdx} .emoji-btn`).forEach(b => {
+                            b.classList.remove('clickable-correct');
+                            b.disabled = true;
+                        });
+                    }
+                    return;
+                }
+
+                const parent = this.closest('.emoji-options');
+                parent.querySelectorAll('.emoji-btn').forEach(b => b.classList.remove('selected'));
+
+                this.classList.add('selected');
+
+                const selectedCategory = emojiToCategory[emoji];
+                const hook = allHooks[qIdx];
+                const isCorrect = (selectedCategory === hook.category);
+
+                state.selectedEmoji = emoji;
+                state.isCorrect = isCorrect;
+                parent.querySelectorAll('.emoji-btn').forEach(b => b.disabled = true);
+
+                parent.querySelectorAll('.emoji-btn').forEach(b => {
+                    const cat = emojiToCategory[b.dataset.emoji];
+                    if (cat === hook.category) {
+                        b.classList.add('correct-answer');
+                    }
+                });
+
+                if (!isCorrect) {
+                    this.classList.add('wrong-answer');
+                }
+
+                const block = document.getElementById(`block-${qIdx}`);
+                const badge = document.getElementById(`badge-${qIdx}`);
+                const exp = document.getElementById(`exp-${qIdx}`);
+
+                if (isCorrect) {
+                    block.classList.add('correct-block');
+                    badge.textContent = '✅';
+                    badge.className = 'result-badge correct-badge';
+                    score++;
+                    block.classList.add('hidden-block');
+                    state.checked = true;
+                } else {
+                    block.classList.add('wrong-block');
+                    badge.textContent = `❌ (правильно: ${hook.category})`;
+                    badge.className = 'result-badge wrong-badge';
+                    state.waitingForCorrect = true;
+
+                    parent.querySelectorAll('.emoji-btn').forEach(b => {
+                        if (b.dataset.emoji && emojiToCategory[b.dataset.emoji] === hook.category) {
+                            b.disabled = false;
+                            b.classList.add('clickable-correct');
+                        }
+                    });
+                }
+
+                exp.innerHTML = `<strong>Почему это «${hook.category}»:</strong> ${categoryExplanation[hook.category]}`;
+                exp.classList.add('visible');
+
+                answeredCount++;
+                updateStats();
+            });
+        });
+    }
+
+    function updateStats() {
+        scoreNumSpan.textContent = score;
+        answeredNumSpan.textContent = answeredCount;
+        progressCounter.textContent = `${answeredCount} / ${totalQuestions}`;
+        if (answeredCount === totalQuestions) {
+            feedbackArea.innerHTML = `✅ Вы ответили на все вопросы! Правильных ответов: ${score} из ${totalQuestions} (${Math.round(score/totalQuestions*100)}%)`;
+            feedbackArea.style.borderLeftColor = '#1e7e34';
+        }
+    }
+
+    function resetQuiz() {
+        for (let i = allHooks.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [allHooks[i], allHooks[j]] = [allHooks[j], allHooks[i]];
+        }
+        renderAllQuestions();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    resetBtn.addEventListener('click', resetQuiz);
+    renderAllQuestions();
+</script>
+</body>
+</html>
